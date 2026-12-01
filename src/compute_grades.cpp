@@ -112,3 +112,15 @@ void Student::compute_grade() {
 void Gradebook::compute_grades() {
     std::ranges::for_each(students, &Student::compute_grade);
 }
+
+std::strong_ordering Student::operator<=>(const Student& other) const {
+    return std::tie(last_name, first_name) <=> std::tie(other.last_name, other.first_name);
+}
+
+bool Student::operator==(const Student& other) const {
+    return std::tie(last_name, first_name) == std::tie(other.last_name, other.first_name);
+}
+
+void Gradebook::sort() {
+    std::ranges::sort(students);
+}
