@@ -52,12 +52,12 @@ std::ostream& operator<<(std::ostream& out, const Student& s) {
         << std::setw(8) << "QZ Ave:" << s.quiz_avg << '\n'
         << std::setw(8) << "Final:" << s.final_score << '\n'
         << std::setw(8) << "Total:" << s.course_score << '\n'
-        << std::setw(8) << "Grade:" << s.course_grade << "\n\n";
+        << std::setw(8) << "Grade:" << s.course_grade << '\n';
     return out;
 }
 
 std::ostream& operator<<(std::ostream& out, const Gradebook& b) {
-    std::ranges::copy(b.students, std::ostream_iterator<Student>{out});
+    std::ranges::for_each(b.students, [&out](const Student& s) { out << s << '\n'; });
     return out;
 }
 
