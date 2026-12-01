@@ -7,6 +7,11 @@
 #include <ostream>
 #include <sstream>
 #include <stdexcept>
+#include <utility>
+#include <array>
+#include <cmath>
+#include <numeric>
+#include <tuple>
 
 std::istream& operator>>(std::istream& in, Student& s) {
     s = Student{};
@@ -54,4 +59,56 @@ std::ostream& operator<<(std::ostream& out, const Student& s) {
 std::ostream& operator<<(std::ostream& out, const Gradebook& b) {
     std::ranges::copy(b.students, std::ostream_iterator<Student>{out});
     return out;
+}
+
+void Student::validate() const {
+    const auto check = [](int score) {
+        if (score < 0 || score > 100)
+            throw std::domain_error("Error: invalid percentage " + std::to_string(score));
+    };
+    std::ranges::for_each(quiz, check);
+    std::ranges::for_each(hw, check);
+    check(static_cast<int>(final_score));
+}
+
+void Gradebook::validate() const {
+    std::ranges::for_each(students, &Student::validate);
+}
+
+void Student::compute_quiz_avg() {
+    if (quiz.empty()) {
+        quiz_avg = 0.0;
+    } else if (quiz.size() == 1) {
+        quiz_avg = quiz.front();
+    } else {
+        const int total = std::accumulate(quiz.begin(), quiz.end(), 0);
+        quiz_avg = static_cast<double>(total - std::ranges::min(quiz)) / (quiz.size() - 1);
+    }
+}
+
+void Student::compute_hw_avg() {
+    hw_avg = hw.empty() ? 0.0
+                        : static_cast<double>(std::accumulate(hw.begin(), hw.end(), 0)) / hw.size();
+}
+
+void Student::compute_course_score() {
+    course_score = static_cast<int>(std::round(0.4 * quiz_avg + 0.3 * hw_avg + 0.3 * final_score));
+}
+
+void Student::compute_grade() {
+    compute_quiz_avg();
+    compute_hw_avg();
+    compute_course_score();
+
+    static constexpr std::array<std::pair<int, const char*>, 13> bands{{
+        {97, "A+"}, {93, "A"}, {90, "A-"}, {87, "B+"}, {83, "B"}, {80, "B-"}, {77, "C+"},
+        {73, "C"},  {70, "C-"}, {67, "D+"}, {63, "D"}, {60, "D-"}, {0, "F"},
+    }};
+    course_grade = std::ranges::partition_point(bands, [this](const auto& band) {
+                       return course_score < band.first;
+                   })->second;
+}
+
+void Gradebook::compute_grades() {
+    std::ranges::for_each(students, &Student::compute_grade);
 }
